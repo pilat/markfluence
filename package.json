@@ -40,23 +40,27 @@
     "access": "public"
   },
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=22.13.0"
   },
   "dependencies": {
-    "@mermaid-js/layout-elk": "^0.2.0",
     "@resvg/resvg-js": "^2.6.2",
     "commander": "^15.0.0",
-    "isomorphic-mermaid": "^0.1.1",
+    "dompurify": "^3.5.1",
+    "elkjs": "^0.12.2",
+    "jsdom": "^27.4.0",
     "mdast-util-from-markdown": "^2.0.2",
     "mdast-util-frontmatter": "^2.0.1",
     "mdast-util-gfm": "^3.0.0",
+    "mermaid": "^12.4.1",
     "micromark-extension-frontmatter": "^2.0.0",
     "micromark-extension-gfm": "^3.0.0",
+    "svgdom": "^0.1.29",
     "yaml": "^2.7.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.8",
     "@types/node": "^22.10.5",
+    "@types/svgdom": "^0.1.2",
     "typescript": "^7.0.0",
     "vitest": "^5.0.0"
   }
