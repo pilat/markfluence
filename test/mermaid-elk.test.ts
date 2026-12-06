@@ -1,7 +1,20 @@
-import { describe, expect, it } from 'vitest'
+import { createRequire } from 'node:module'
+import { dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import type { ELK as ElkInstance } from 'elkjs/lib/elk-api.js'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { getMermaidFilename, getMermaidHash, renderMermaid } from '../src/mermaid/render.js'
 
+const require = createRequire(import.meta.url)
+const ELK = require('elkjs/lib/elk.bundled.js') as { prototype: ElkInstance }
+
 describe('Mermaid ELK rendering', { timeout: 15000 }, () => {
+  // Cold-loading mermaid + jsdom can dwarf a single render on slow machines; keep it out of the
+  // per-test budget. Render errors are left for the tests below to report.
+  beforeAll(async () => {
+    await renderMermaid('flowchart TB\n    A --> B').catch(() => undefined)
+  }, 120000)
+
   const NESTED_SUBGRAPH_DIAGRAM = `
 flowchart TB
     subgraph VPC["VPC"]
@@ -30,19 +43,31 @@ flowchart TB
     expect(png.length).toBeGreaterThan(10000)
   })
 
-  it('uses ELK layout (not dagre) - regression test', async () => {
-    // This is the KNOWN BAD hash when ELK is broken and falls back to dagre
-    // If this test fails with hash matching DAGRE_HASH, ELK is broken!
-    const DAGRE_HASH = '10c7da434ecdf8c6583a8454f94e9d71'
+  it('lays out flowcharts with ELK, not the dagre fallback', async () => {
+    const layout = vi.spyOn(ELK.prototype, 'layout')
+    try {
+      await renderMermaid(NESTED_SUBGRAPH_DIAGRAM)
+      expect(layout).toHaveBeenCalled()
+    } finally {
+      layout.mockRestore()
+    }
+  })
 
-    const png = await renderMermaid(NESTED_SUBGRAPH_DIAGRAM)
+  // env.ts binds the elkjs and dompurify instances mermaid must share.
+  it('resolves a single elkjs and dompurify copy', () => {
+    const mermaidDir = dirname(fileURLToPath(import.meta.resolve('mermaid')))
+    expect(require.resolve('elkjs/lib/elk.bundled.js', { paths: [mermaidDir] })).toBe(
+      require.resolve('elkjs/lib/elk.bundled.js'),
+    )
+    expect(require.resolve('dompurify', { paths: [mermaidDir] })).toBe(require.resolve('dompurify'))
+  })
 
-    // Compute MD5 hash of rendered PNG
-    const { createHash } = await import('node:crypto')
-    const hash = createHash('md5').update(png).digest('hex')
-
-    // Hash MUST differ from dagre fallback
-    expect(hash).not.toBe(DAGRE_HASH)
+  // The library runs inside consumers' processes, where a patched JSON.stringify corrupts their payloads.
+  it('leaves JSON.stringify intact after rendering', () => {
+    const shared = { id: 1 }
+    expect(JSON.stringify({ a: shared, b: shared })).toBe('{"a":{"id":1},"b":{"id":1}}')
+    expect(JSON.stringify({ a: 1, b: 2 }, ['a'])).toBe('{"a":1}')
+    expect(() => JSON.stringify({ n: 1n })).toThrow(TypeError)
   })
 
   it('renders complex diagram with edge labels', async () => {
