@@ -47,7 +47,7 @@
     "commander": "^15.0.0",
     "dompurify": "^3.5.1",
     "elkjs": "^0.12.2",
-    "jsdom": "^27.4.0",
+    "jsdom": "^31.0.0",
     "mdast-util-from-markdown": "^2.0.2",
     "mdast-util-frontmatter": "^2.0.1",
     "mdast-util-gfm": "^3.0.0",
